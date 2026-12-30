@@ -9,7 +9,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QFileDialog, QHBoxL
                                QListWidgetItem, QProgressBar, QPushButton, QStackedLayout, QVBoxLayout, QWidget)
 
 import flip
-from common import dropped, ext, open_folder, reveal, sibling
+from common import ElideLabel, dropped, ext, open_folder, reveal, sibling
 
 THUMB = 170
 COLORS = {"done": "#0f766e", "error": "#c0262d", "run": "#9a5b00"}
@@ -82,6 +82,7 @@ class FlipTab(QWidget):
         self.list.setIconSize(QSize(THUMB, THUMB))
         self.list.setGridSize(QSize(THUMB + 24, THUMB + 62))
         self.list.setWordWrap(True)
+        self.list.setMinimumHeight(80)
         self.list.itemSelectionChanged.connect(self.refresh)
         self.list.itemDoubleClicked.connect(self.open_item)
         self.stack.addWidget(self.empty)
@@ -91,7 +92,7 @@ class FlipTab(QWidget):
         self.bar = QProgressBar(textVisible=False, maximum=1000)
         main.addWidget(self.bar)
         foot = QHBoxLayout()
-        self.status = QLabel()
+        self.status = ElideLabel()
         self.dir_btn = QPushButton("Chọn nơi lưu")
         self.dir_btn.clicked.connect(self.pick_dir)
         self.open_btn = QPushButton("Mở thư mục đã lưu")

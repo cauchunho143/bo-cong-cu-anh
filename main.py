@@ -60,7 +60,8 @@ class Window(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle(f"{NAME} {updater.VERSION}")
-        self.resize(1120, 820)
+        screen = QApplication.primaryScreen().availableGeometry()
+        self.resize(min(1120, screen.width() - 40), min(820, screen.height() - 60))  # chừa thanh tiêu đề
         self.tabs = QTabWidget()
         self.crop, self.jpg, self.flip = CropTab(), JpgTab(), FlipTab()
         for tab, name in ((self.crop, "Crop trang phục"), (self.jpg, "Đổi sang JPG"), (self.flip, "Lật ảnh và video")):

@@ -11,7 +11,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QFileDia
                                QHeaderView, QLabel, QLineEdit, QMessageBox, QProgressBar, QPushButton,
                                QSlider, QStackedLayout, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
-from common import NO_WINDOW, dropped, ext, open_folder, resource, reveal, settings, sibling, size_text
+from common import NO_WINDOW, ElideLabel, dropped, ext, open_folder, resource, reveal, settings, sibling, size_text
 
 EXTS = set(""".png .webp .heic .heif .hif .avif .bmp .dib .gif .tif .tiff .ico .jpg .jpeg .jpe .jfif
 .wdp .jxr .hdp .dds .dng .cr2 .cr3 .nef .arw .orf .rw2 .raf""".split())
@@ -87,7 +87,7 @@ class JpgTab(QWidget):
         main.setSpacing(12)
 
         row = QHBoxLayout()
-        self.count = QLabel()
+        self.count = ElideLabel()
         self.add_btn, self.dir_add_btn, self.del_btn, self.clear_btn = (
             QPushButton(t) for t in ("Thêm ảnh", "Thêm thư mục", "Bỏ ảnh đang chọn", "Xoá hết"))
         self.add_btn.clicked.connect(self.pick_files)
@@ -103,6 +103,7 @@ class JpgTab(QWidget):
         self.empty = QLabel("Kéo thả ảnh hoặc cả thư mục vào đây\n\nPNG, WEBP, HEIC, AVIF, BMP, GIF, TIFF, ICO, ảnh RAW...",
                             objectName="drop", alignment=Qt.AlignCenter)
         self.list = QTreeWidget(rootIsDecorated=False, uniformRowHeights=True)
+        self.list.setMinimumHeight(80)
         self.list.setHeaderLabels(["Tên ảnh", "Dung lượng", "Trạng thái"])
         self.list.setSelectionMode(QAbstractItemView.ExtendedSelection)
         self.list.header().setStretchLastSection(False)
@@ -121,13 +122,13 @@ class JpgTab(QWidget):
         row = QHBoxLayout()
         self.mode = QComboBox()
         self.mode.addItems(["Thư mục gốc + “ _JPG” (mặc định)", "Cạnh ảnh gốc", "Thư mục tự chọn"])
-        self.mode.setMinimumWidth(290)
+        self.mode.setMinimumWidth(270)
         self.mode.currentIndexChanged.connect(self.show_mode)
         self.custom = QLineEdit(readOnly=True, placeholderText="Chưa chọn thư mục")
         self.custom.setAcceptDrops(False)
         self.browse = QPushButton("Chọn...")
         self.browse.clicked.connect(self.pick_out)
-        self.where = QLabel(objectName="hint")
+        self.where = ElideLabel(objectName="hint")
         row.addWidget(QLabel("Lưu vào"))
         row.addWidget(self.mode)
         row.addWidget(self.where, 1)
@@ -162,7 +163,7 @@ class JpgTab(QWidget):
         self.bar = QProgressBar(textVisible=False)
         main.addWidget(self.bar)
         foot = QHBoxLayout()
-        self.status = QLabel("Sẵn sàng")
+        self.status = ElideLabel("Sẵn sàng")
         self.open_btn = QPushButton("Mở thư mục đã lưu")
         self.open_btn.clicked.connect(self.open_result)
         self.go = QPushButton("Chuyển sang JPG", objectName="go")

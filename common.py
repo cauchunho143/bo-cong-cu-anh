@@ -3,10 +3,24 @@ import os
 import subprocess
 import sys
 
-from PySide6.QtCore import QSettings, QUrl
-from PySide6.QtGui import QDesktopServices
+from PySide6.QtCore import QSettings, QSize, Qt, QUrl
+from PySide6.QtGui import QDesktopServices, QPainter
+from PySide6.QtWidgets import QLabel
 
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+
+class ElideLabel(QLabel):
+    """Nhãn một dòng: thiếu chỗ thì rút gọn bằng dấu ..., không ép cửa sổ phải rộng ra."""
+
+    def minimumSizeHint(self):
+        return QSize(40, super().minimumSizeHint().height())
+
+    def paintEvent(self, _):
+        text = self.fontMetrics().elidedText(self.text(), Qt.ElideMiddle, self.width())
+        p = QPainter(self)
+        p.setPen(self.palette().color(self.foregroundRole()))
+        p.drawText(self.rect(), Qt.AlignLeft | Qt.AlignVCenter, text)
 
 
 def resource(*parts):

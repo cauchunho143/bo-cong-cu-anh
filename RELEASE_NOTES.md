@@ -1,3 +1,3 @@
-- Bản đầu tiên, gộp 3 tool thành 3 tab: Crop trang phục, Đổi sang JPG, Lật ảnh và video.
-- Chạy trực tiếp trên Windows, đã kèm sẵn ffmpeg.
-- Có nút kiểm tra phiên bản mới.
+- Sửa lỗi không thu nhỏ được chiều cao cửa sổ trên laptop màn hình nhỏ.
+- Cửa sổ tự mở vừa với màn hình.
+- Đường dẫn dài được rút gọn, không còn đẩy cửa sổ rộng ra.

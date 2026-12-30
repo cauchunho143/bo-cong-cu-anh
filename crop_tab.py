@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (QApplication, QButtonGroup, QFileDialog, QHBoxLay
                                QProgressBar, QPushButton, QVBoxLayout, QWidget)
 
 import core
+from common import ElideLabel
 from core import OUTFIT, OUTFIT_SHOES
 
 def pixmap(im):
@@ -39,7 +40,7 @@ class Preview(QWidget):
         super().__init__()
         self.item, self.mode, self.drag = None, OUTFIT, None
         self.setMouseTracking(True)
-        self.setMinimumSize(380, 420)
+        self.setMinimumSize(200, 120)
 
     def show_item(self, item, mode):
         self.item, self.mode, self.drag = item, mode, None
@@ -168,6 +169,7 @@ class CropTab(QWidget):
         self.list = QListWidget()
         self.list.setIconSize(QSize(54, 72))
         self.list.setFixedWidth(330)
+        self.list.setMinimumHeight(80)
         self.list.currentRowChanged.connect(lambda _: self.refresh())
         left.addWidget(self.list, 1)
         row = QHBoxLayout()
@@ -184,7 +186,7 @@ class CropTab(QWidget):
         self.preview.changed.connect(self.refresh_info)
         right.addWidget(self.preview, 1)
         info = QHBoxLayout()
-        self.info = QLabel(objectName="hint")
+        self.info = ElideLabel(objectName="hint")
         self.reset_btn = QPushButton("Về vị trí tự động")
         self.reset_btn.clicked.connect(self.reset_lines)
         info.addWidget(self.info, 1)
@@ -196,7 +198,7 @@ class CropTab(QWidget):
         self.bar = QProgressBar(textVisible=False)
         main.addWidget(self.bar)
         foot = QHBoxLayout()
-        self.status = QLabel()
+        self.status = ElideLabel()
         self.dir_btn = QPushButton("Chọn nơi lưu")
         self.dir_btn.clicked.connect(self.pick_dir)
         self.open_btn = QPushButton("Mở thư mục đã lưu")
