@@ -1,0 +1,10 @@
+.venv/
+model/
+bin/
+heif_tmp/
+build/
+dist/
+__pycache__/
+*.spec
+*.zip
+caidat.ini

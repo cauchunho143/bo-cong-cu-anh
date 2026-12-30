@@ -1,0 +1,3 @@
+- Bản đầu tiên, gộp 3 tool thành 3 tab: Crop trang phục, Đổi sang JPG, Lật ảnh và video.
+- Chạy trực tiếp trên Windows, đã kèm sẵn ffmpeg.
+- Có nút kiểm tra phiên bản mới.

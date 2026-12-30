@@ -1,0 +1,157 @@
+"""Bộ Công Cụ Ảnh: crop trang phục, đổi sang JPG, lật ảnh và video."""
+import sys
+import threading
+
+from PySide6.QtCore import QObject, Qt, QUrl, Signal
+from PySide6.QtGui import QDesktopServices, QIcon
+from PySide6.QtWidgets import (QApplication, QHBoxLayout, QLabel, QMainWindow, QMessageBox, QPushButton, QTabWidget, QWidget)
+
+import updater
+from common import resource, settings
+from crop_tab import CropTab
+from flip_tab import FlipTab
+from jpg_tab import JpgTab
+
+NAME = "Bộ Công Cụ Ảnh"
+STYLE = """
+* { font-family: 'Segoe UI'; font-size: 14px; }
+QMainWindow, QTabWidget, CropTab, JpgTab, FlipTab, QMessageBox { background: #f4f3f0; }
+QLabel, QCheckBox { color: #2b2a27; background: transparent; }
+QLabel#hint { color: #6d6a63; }
+QLabel#drop { color: #6d6a63; background: white; border: 2px dashed #b4b0a6; border-radius: 12px; }
+QTabWidget::pane { border: none; border-top: 1px solid #d9d6cf; }
+QTabBar::tab { color: #6d6a63; padding: 12px 22px; border: none; border-bottom: 3px solid transparent; }
+QTabBar::tab:selected { color: #0f5c50; border-bottom-color: #1f6f5c; }
+QTabBar::tab:hover:!selected { color: #2b2a27; }
+QListWidget, QTreeWidget { background: white; border: 1px solid #d9d6cf; border-radius: 8px; padding: 6px; color: #2b2a27; }
+QListWidget::item { padding: 6px; border-radius: 6px; }
+QTreeWidget::item { padding: 5px 4px; }
+QListWidget::item:selected, QTreeWidget::item:selected { background: #dcebe6; color: #14342b; }
+QHeaderView::section { background: white; color: #6d6a63; border: none; border-bottom: 1px solid #d9d6cf; padding: 6px; }
+QPushButton { background: white; color: #2b2a27; border: 1px solid #cfcbc2; border-radius: 8px; padding: 8px 14px; }
+QPushButton:hover { border-color: #1f6f5c; }
+QPushButton:focus { border: 2px solid #1f6f5c; padding: 7px 13px; }
+QPushButton:disabled { color: #a5a29a; }
+QPushButton[mode="true"] { text-align: left; padding: 12px 16px; }
+QPushButton[mode="true"]:checked { background: #dcebe6; border: 2px solid #1f6f5c; color: #14342b; font-weight: 600; }
+QPushButton#go { background: #1f6f5c; color: white; border: none; font-weight: 600; padding: 11px 22px; }
+QPushButton#go:hover { background: #185a4a; }
+QPushButton#go:disabled { background: #b9c9c4; }
+QComboBox, QLineEdit { background: white; color: #2b2a27; border: 1px solid #cfcbc2; border-radius: 6px; padding: 6px 10px; }
+QComboBox::drop-down { border: none; width: 26px; }
+QComboBox::down-arrow { image: url(UI/down.png); width: 14px; height: 14px; }
+QCheckBox::indicator { width: 16px; height: 16px; border: 1px solid #8d897f; border-radius: 4px; background: white; }
+QCheckBox::indicator:hover { border-color: #1f6f5c; }
+QCheckBox::indicator:checked { background: #1f6f5c; border-color: #1f6f5c; image: url(UI/check.png); }
+QSlider::groove:horizontal { height: 4px; background: #d9d6cf; border-radius: 2px; }
+QSlider::sub-page:horizontal { background: #1f6f5c; border-radius: 2px; }
+QSlider::handle:horizontal { width: 16px; margin: -6px 0; border-radius: 8px; background: #1f6f5c; }
+QComboBox QAbstractItemView { background: white; color: #2b2a27; selection-background-color: #dcebe6; selection-color: #14342b; }
+QProgressBar { background: #e2dfd8; border: none; border-radius: 3px; max-height: 6px; }
+QProgressBar::chunk { background: #1f6f5c; border-radius: 3px; }
+"""
+
+
+class Signals(QObject):
+    update = Signal(object, object, bool)  # bản mới | None, lỗi | None, người dùng tự bấm
+
+
+class Window(QMainWindow):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle(f"{NAME} {updater.VERSION}")
+        self.resize(1120, 820)
+        self.tabs = QTabWidget()
+        self.crop, self.jpg, self.flip = CropTab(), JpgTab(), FlipTab()
+        for tab, name in ((self.crop, "Crop trang phục"), (self.jpg, "Đổi sang JPG"), (self.flip, "Lật ảnh và video")):
+            self.tabs.addTab(tab, name)
+        self.tabs.setDocumentMode(True)
+        self.setCentralWidget(self.tabs)
+
+        corner = QWidget()
+        row = QHBoxLayout(corner)
+        row.setContentsMargins(0, 4, 18, 4)
+        self.device = QLabel(objectName="hint")
+        self.update_btn = QPushButton("Kiểm tra phiên bản mới")
+        self.update_btn.setMinimumWidth(210)
+        self.update_btn.clicked.connect(lambda: self.check_update(True))
+        row.addWidget(self.device)
+        row.addWidget(QLabel(f"Phiên bản {updater.VERSION}", objectName="hint"))
+        row.addWidget(self.update_btn)
+        self.tabs.setCornerWidget(corner, Qt.TopRightCorner)
+        self.crop.device_changed.connect(lambda name: self.device.setText(f"Crop chạy bằng {name}  · "))
+
+        self.sig = Signals()
+        self.sig.update.connect(self.on_update)
+        try:
+            self.tabs.setCurrentIndex(int(settings().value("tab", 0)))
+        except ValueError:
+            pass
+        self.check_update(False)
+
+    def closeEvent(self, e):
+        tabs = (self.crop, self.jpg, self.flip)
+        if any(t.busy() for t in tabs):
+            box = QMessageBox(QMessageBox.Question, NAME, "Tool đang xử lý dở. Bạn muốn dừng và thoát?", parent=self)
+            leave = box.addButton("Dừng và thoát", QMessageBox.AcceptRole)
+            box.setDefaultButton(box.addButton("Tiếp tục chạy", QMessageBox.RejectRole))
+            box.exec()
+            if box.clickedButton() is not leave:
+                return e.ignore()
+        settings().setValue("tab", self.tabs.currentIndex())
+        for t in tabs:
+            t.shutdown()
+        e.accept()
+
+    # ---- phiên bản mới
+    def check_update(self, asked):
+        self.update_btn.setEnabled(False)
+        self.update_btn.setText("Đang kiểm tra...")
+
+        def work():
+            try:
+                self.sig.update.emit(updater.check(), None, asked)
+            except Exception as e:
+                self.sig.update.emit(None, e, asked)
+        threading.Thread(target=work, daemon=True).start()
+
+    def on_update(self, new, err, asked):
+        self.update_btn.setEnabled(True)
+        self.update_btn.setText(f"Có bản mới {new[0]}" if new else "Kiểm tra phiên bản mới")
+        if not new and not asked:
+            return  # tự kiểm tra lúc mở tool thì không làm phiền
+        box = QMessageBox(self)
+        box.setWindowTitle("Phiên bản mới")
+        get = None
+        if new:
+            box.setText(f"Đã có phiên bản {new[0]}. Bạn đang dùng {updater.VERSION}.")
+            box.setInformativeText(new[1][:1500])
+            get = box.addButton("Mở trang tải", QMessageBox.AcceptRole)
+            box.addButton("Để sau", QMessageBox.RejectRole)
+        elif isinstance(err, updater.NoRelease):
+            box.setText("Tool này chưa có bản phát hành nào trên GitHub.")
+        elif err:
+            box.setIcon(QMessageBox.Warning)
+            box.setText("Chưa kiểm tra được phiên bản mới.")
+            box.setInformativeText(f"Hãy xem lại kết nối mạng rồi thử lại.\n{err}")
+        else:
+            box.setText(f"Bạn đang dùng bản mới nhất ({updater.VERSION}).")
+        box.exec()
+        if get and box.clickedButton() is get:
+            QDesktopServices.openUrl(QUrl(updater.PAGE))
+
+
+def main():
+    app = QApplication(sys.argv)
+    app.setStyle("Fusion")
+    app.setWindowIcon(QIcon(resource("icon.ico")))
+    app.setStyleSheet(STYLE.replace("UI/", resource("ui").replace("\\", "/") + "/"))
+    w = Window()
+    w.show()
+    if sys.argv[1:]:  # thả ảnh lên biểu tượng exe: đưa vào tab đang mở
+        w.tabs.currentWidget().add_paths(sys.argv[1:])
+    sys.exit(app.exec())
+
+
+if __name__ == "__main__":
+    main()
