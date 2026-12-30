@@ -1,3 +1,3 @@
-- Sửa lỗi không thu nhỏ được chiều cao cửa sổ trên laptop màn hình nhỏ.
-- Cửa sổ tự mở vừa với màn hình.
-- Đường dẫn dài được rút gọn, không còn đẩy cửa sổ rộng ra.
+- Bấm **Cập nhật ngay** là tool tự tải bản mới, thay bản cũ rồi mở lại.
+- Cài đặt của bạn được giữ nguyên. Nếu cập nhật lỗi, tool trả lại bản cũ.
+- Máy đang dùng 1.0.0 hoặc 1.0.1 cần tải tay lần này, từ lần sau sẽ tự cập nhật.
