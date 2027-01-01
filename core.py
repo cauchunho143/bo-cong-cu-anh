@@ -16,7 +16,7 @@ SHOES = (9, 10)
 FACE = 11
 
 # Khoảng chừa, tính theo chiều cao ảnh (đo từ ảnh mẫu)
-PAD_CHIN, PAD_HEM, PAD_SHOES = 0.004, 0.016, 0.031
+PAD_CHIN, PAD_HEM = 0.004, 0.016
 
 
 def resource(*parts):
@@ -192,7 +192,6 @@ class Detector:
         # Chỉ dò mặt ở nửa trên của người chính
         chin = self._chin(im.crop((box[0], box[1], box[2], (box[1] + box[3]) // 2 + 1)))
         shoes = extent(np.isin(seg, SHOES), 5)
-        warn = {}
 
         if chin is not None and box[1] + chin < to_y(clothes[1]):
             top = box[1] + chin + PAD_CHIN * H
@@ -204,13 +203,8 @@ class Detector:
         cut = hem + PAD_HEM * H
         if shoes:  # quần/váy dài: không để lộ thêm giày
             cut = min(cut, max(hem, to_y(shoes[0])))
-        if shoes:
-            foot = to_y(shoes[1]) + PAD_SHOES * H
-        else:
-            foot = H
-            warn[OUTFIT_SHOES] = "Không thấy giày, lấy tới đáy ảnh"
-        clamp = lambda v: int(min(H, max(top + 1, round(v))))
-        return Result(top, {OUTFIT: clamp(cut), OUTFIT_SHOES: clamp(foot)}, warn)
+        # Kiểu lấy cả giày chỉ bỏ phần đầu, phía dưới giữ nguyên tới đáy ảnh
+        return Result(top, {OUTFIT: int(min(H, max(top + 1, round(cut)))), OUTFIT_SHOES: H})
 
 
 def default_folder(src):

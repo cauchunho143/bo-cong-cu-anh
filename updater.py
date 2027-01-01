@@ -21,7 +21,7 @@ from typing import NamedTuple
 
 import common
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 REPO = "cauchunho143/bo-cong-cu-anh"
 API = f"https://api.github.com/repos/{REPO}/releases/latest"
 PAGE = f"https://github.com/{REPO}/releases/latest"

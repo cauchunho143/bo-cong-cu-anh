@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (QApplication, QButtonGroup, QFileDialog, QHBoxLay
                                QProgressBar, QPushButton, QVBoxLayout, QWidget)
 
 import core
-from common import ElideLabel
+from common import ElideLabel, settings
 from core import OUTFIT, OUTFIT_SHOES
 
 def pixmap(im):
@@ -118,7 +118,8 @@ class CropTab(QWidget):
     def __init__(self):
         super().__init__()
         self.setAcceptDrops(True)
-        self.items, self.mode, self.out_dir, self.exporting = [], OUTFIT, None, False
+        self.items, self.out_dir, self.exporting = [], None, False
+        self.mode = OUTFIT if settings().value("crop/mode") == OUTFIT else OUTFIT_SHOES  # nhớ kiểu dùng lần trước
         self.last_folder = None
         self.jobs = queue.Queue()
         self.sig = Signals()
@@ -154,14 +155,14 @@ class CropTab(QWidget):
         modes, group = QHBoxLayout(), QButtonGroup(self)
         self.mode_btn = {}
         for m, text in ((OUTFIT, "1. Chỉ trang phục\nCắt đầu và chân"),
-                        (OUTFIT_SHOES, "2. Trang phục + giày\nChỉ cắt đầu")):
+                        (OUTFIT_SHOES, "2. Trang phục + giày\nChỉ cắt đầu, giữ tới đáy ảnh")):
             b = QPushButton(text, checkable=True)
             b.setProperty("mode", True)
             b.clicked.connect(lambda _=False, m=m: self.set_mode(m))
             group.addButton(b)
             modes.addWidget(b, 1)
             self.mode_btn[m] = b
-        self.mode_btn[OUTFIT].setChecked(True)
+        self.mode_btn[self.mode].setChecked(True)
         main.addLayout(modes)
 
         body = QHBoxLayout()
@@ -305,6 +306,7 @@ class CropTab(QWidget):
 
     def set_mode(self, m):
         self.mode = m
+        settings().setValue("crop/mode", m)
         for it in self.items:
             self.label(it)
         self.refresh()

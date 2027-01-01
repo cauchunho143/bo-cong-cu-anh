@@ -1,3 +1,2 @@
-- Bấm **Cập nhật ngay** là tool tự tải bản mới, thay bản cũ rồi mở lại.
-- Cài đặt của bạn được giữ nguyên. Nếu cập nhật lỗi, tool trả lại bản cũ.
-- Máy đang dùng 1.0.0 hoặc 1.0.1 cần tải tay lần này, từ lần sau sẽ tự cập nhật.
+- Kiểu crop "Trang phục + giày" giờ chỉ cắt phần đầu, phía dưới giữ nguyên tới đáy ảnh.
+- Kiểu này là mặc định khi mở lần đầu. Tool nhớ kiểu crop bạn chọn lần trước.
